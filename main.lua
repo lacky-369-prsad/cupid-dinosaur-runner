@@ -14,6 +14,8 @@ local cactusX
 local cactusY
 
 local cactusSpeed
+local maxCactusSpeed
+local speedIncrease
 
 local gameOver=false
 
@@ -24,6 +26,13 @@ local buttonY
 
 local score=0
 local scoreSpeed=10
+local highScore = 0
+
+local restartW
+local restartH
+local restartX
+local restartY
+
 function love.load()
   love.graphics.setDefaultFilter("nearest","nearest")
   cupid.input.bind("jump",{"space"})
@@ -42,6 +51,8 @@ function love.load()
   cactusX=screenW*0.75
   cactusY=groundY-cactusH
   cactusSpeed=screenW*0.35
+  maxCactusSpeed=screenW*0.60
+  speedIncrease=screenW*0.01
  
   buttonW=screenW*0.18
   buttonH=screenH*0.12
@@ -50,6 +61,12 @@ function love.load()
   buttonY=screenH-buttonH-20
 
   score=0
+
+  restartW=screenW*0.35
+  restartH=screenH*0.12
+  restartX=(screenW-restartW)/2
+  restartY=screenH*0.55
+
 end
 function love.draw()
 
@@ -96,6 +113,23 @@ function love.draw()
     screenW-150,
     15
   )
+
+  love.graphics.print(
+    "BEST: "..highScore,
+    10,
+    40
+  )
+love.graphics.setColor(0,0,0)
+  love.graphics.print(
+ "SPEED:"..string.format("%.2f",cactusSpeed),
+    10,
+    130
+  )
+love.graphics.print(
+  "MAX SPEED:"..string.format("%.2f",maxCactusSpeed),
+    10,
+    150
+)
  love.graphics.setColor(0.15,0.15,0.15)
   love.graphics.rectangle(
     "fill",
@@ -129,7 +163,12 @@ if gameOver then
       screenH*0.35,
       screenW,
       "center"
-    )  
+    ) 
+
+    love.graphics.setColor(0.10,0.35,0.10)
+    love.graphics.rectangle("fill",restartX,restartY,restartW,restartH)
+    love.graphics.setColor(1,1,1)
+    love.graphics.printf("RESTART",restartX,restartY+restartH*0.35,restartW,"center")
 end
     
 end
@@ -141,7 +180,7 @@ end
 
   score=score+scoreSpeed*dt
   
-  if cupid.input.down("jump") and playerY>=groundY-playerH then
+  if cupid.input.pressed("jump") and playerY>=groundY-playerH then
     playerSpeedY=jumpSpeed
   end 
 
@@ -155,24 +194,37 @@ end
   
   cactusX=cactusX-cactusSpeed*dt
 
-  if cactusX+cactusW<0 then
-     cactusX=screenW
+  if score>=300 and cactusSpeed<maxCactusSpeed then
+    cactusSpeed=cactusSpeed+speedIncrease*dt
+    
+  if cactusSpeed>maxCactusSpeed then
+      cactusSpeed=maxCactusSpeed
+    end
   end
+
+  if cactusX+cactusW<0 then
+     cactusX=screenW+screenW*math.random(30,70)/100
+  end
+
   if playerX<cactusX+cactusW and
     playerX+playerW>cactusX and
     playerY<cactusY+cactusH and
     playerY+playerH>cactusY then
 
     gameOver=true
+
+    if score>highScore then
+    highScore=math.floor(score)
+    end
   end
 end
-
 function love.keypressed(key)
 
   if gameOver and key=="r" then
     playerY=groundY-playerH
     playerSpeedY=0
-    cactus=screenw*0.75
+    cactusX=screenW*0.75
+    cactusSpeed=screenW*0.35
     score=0
     gameOver=false
   end
@@ -180,14 +232,29 @@ end
 
 function love.touchpressed(id,x,y)
 
+  if gameOver then
+    if x>=restartX and
+      x<=restartX+restartW and
+      y>=restartY and
+      y<=restartY+restartH then
+
+      playerY=groundY-playerH
+      playerSpeedY=0
+      cactusX=screenW*0.75
+      cactusSpeed=screenW*0.35
+      gameOver=false
+      score=0
+    end
+  else
+
   if x>=buttonX and
      x<=buttonX+buttonW and
      y>=buttonY and
      y<=buttonY+buttonH then
 
-  if not gameOver and playerY>=groundY-playerH then
+  if playerY>=groundY-playerH then
      playerSpeedY=jumpSpeed
   end 
-
+    end
   end
-end
+  end
