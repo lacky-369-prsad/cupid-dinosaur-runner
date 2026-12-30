@@ -33,6 +33,19 @@ local restartH
 local restartX
 local restartY
 
+local isNight=false
+local stars = {}
+local starCount = 40
+local starTimer = 0
+
+local clouds = {}
+local cloudCount = 5
+local cloudSpeed = 30
+
+local grassPixels = {}
+local grassCount = 35
+local groundOffset = 0
+
 function love.load()
   love.graphics.setDefaultFilter("nearest","nearest")
   cupid.input.bind("jump",{"space"})
@@ -61,16 +74,90 @@ function love.load()
   buttonY=screenH-buttonH-20
 
   score=0
-
+  isNight=false
   restartW=screenW*0.35
   restartH=screenH*0.12
   restartX=(screenW-restartW)/2
   restartY=screenH*0.55
 
+  for i=1, starCount do
+    stars[i]={
+        x=math.random(0,screenW),
+        y=math.random(0,groundY-20),
+        size=math.random(1,3)
+    }
+  end
+for i=1,cloudCount do
+    clouds[i] = {
+    x=math.random(0,screenW),
+    y=math.random(30,groundY*0.5),
+    size=math.random(30,60)
+ }
+  end
+for i=1,grassCount do
+  grassPixels[i] = {
+  x = math.random(0, screenW),
+  y = groundY + math.random(1, 6)
+  }
+ end
+
 end
 function love.draw()
 
-  love.graphics.clear(0.45,0.75,0.95)
+  if isNight then
+    love.graphics.clear(0.05, 0.05, 0.15)
+  else
+    love.graphics.clear(0.5, 0.8, 1)
+    end
+
+  if isNight then
+    local brightness=0.5+math.abs(math.sin(starTimer*21))*0.5
+
+    love.graphics.setColor(brightness,brightness,brightness)
+
+for i = 1, starCount do
+  love.graphics.circle(
+     "fill",
+      stars[i].x,
+      stars[i].y,
+      stars[i].size
+  )
+    end
+  end
+
+if not isNight then
+    love.graphics.setColor(1, 1, 1)
+
+    for i = 1, cloudCount do
+
+love.graphics.circle(
+    "fill",
+    clouds[i].x,
+    clouds[i].y,
+    clouds[i].size * 0.3
+  )
+
+love.graphics.circle(
+    "fill",
+    clouds[i].x + clouds[i].size * 0.3,
+    clouds[i].y,
+    clouds[i].size * 0.3
+  )
+
+ end
+end
+  love.graphics.setColor(0.1, 0.8, 0.2)
+
+for i = 1, grassCount do
+love.graphics.rectangle(
+   "fill",
+  grassPixels[i].x,
+  grassPixels[i].y,
+  4,
+  4
+)
+end
+ -- love.graphics.clear(0.45,0.75,0.95)
   love.graphics.setColor(0.25,0.65,0.30)
   love.graphics.rectangle(
     "fill",
@@ -79,6 +166,19 @@ function love.draw()
     screenW,
     groundHeight
   )
+  love.graphics.setColor(0.20,0.55,0.20)
+  love.graphics.rectangle("fill",0,groundY,screenW,8)
+  for x=-16,screenW,16 do
+    local pixelX=x-groundOffset
+    love.graphics.setColor(0.15,0.40,0.15)
+    love.graphics.rectangle("fill",pixelX,groundY+8,8,4
+    )
+    love.graphics.setColor(0.50,0.30,0.15)
+    love.graphics.rectangle("fill",pixelX+8,groundY+16,8,8)
+    
+    love.graphics.setColor(0.25,0.12,0.08)
+    love.graphics.rectangle("fill",pixelX,groundY+32,8,8)
+  end
   love.graphics.setColor(0,0,0)
   love.graphics.print("PlayerY:"..tostring(playerY),10,10)
   love.graphics.print("GroundY:"..tostring(groundY-playerH),10,30)
@@ -217,6 +317,28 @@ end
     highScore=math.floor(score)
     end
   end
+  
+  if score%1000>= 500 then
+    isNight = true
+else
+    isNight = false
+  end
+
+  starTimer=starTimer+dt
+
+  for i=1,cloudCount do
+    clouds[i].x=clouds[i].x - cloudSpeed*dt
+
+    if clouds[i].x<-clouds[i].size then
+      clouds[i].x=screenW+clouds[i].size
+      clouds[i].y=math.random(30,groundY * 0.5)
+    end
+  end
+  groundOffset = groundOffset + cactusSpeed * dt
+
+if groundOffset >= 16 then
+    groundOffset = groundOffset - 16
+  end
 end
 function love.keypressed(key)
 
@@ -226,6 +348,7 @@ function love.keypressed(key)
     cactusX=screenW*0.75
     cactusSpeed=screenW*0.35
     score=0
+    isNight=false
     gameOver=false
   end
 end
@@ -244,6 +367,7 @@ function love.touchpressed(id,x,y)
       cactusSpeed=screenW*0.35
       gameOver=false
       score=0
+      isNight=false
     end
   else
 
