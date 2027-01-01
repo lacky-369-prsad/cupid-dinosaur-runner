@@ -1,6 +1,6 @@
 # Dinosaur Runner
 
-[![Dinosaur Runner](https://cupid.hackclub.com/api/games/tyr5cptxsn/thumbnail.png?v=cb8888423a2d)](https://cupid.hackclub.com/play/tyr5cptxsn)
+[![Dinosaur Runner](https://cupid.hackclub.com/api/games/tyr5cptxsn/thumbnail.png?v=20767ba1dfe5)](https://cupid.hackclub.com/play/tyr5cptxsn)
 
 Dinosaur Runner will be a 2D endless runner game made using Lua and LÖVE.
 

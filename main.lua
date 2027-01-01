@@ -3,15 +3,21 @@ local playerX
 local playerY
 local playerW
 local playerH
+local playerSprite
 
 local playerSpeedY=0
 local gravity
 local jumpSpeed
+local runTimer = 0
+local runFrame = 1
+local runFrame1
+local runFrame2
 
 local cactusW
 local cactusH
 local cactusX
 local cactusY
+local cactusSprite
 
 local cactusSpeed
 local maxCactusSpeed
@@ -33,6 +39,17 @@ local restartH
 local restartX
 local restartY
 
+local popupW
+local popupH
+local popupX
+local popupY
+
+local exitW
+local exitH
+local exitX
+local exitY
+
+
 local isNight=false
 local stars = {}
 local starCount = 40
@@ -46,21 +63,24 @@ local grassPixels = {}
 local grassCount = 35
 local groundOffset = 0
 
+
+
+
 function love.load()
   love.graphics.setDefaultFilter("nearest","nearest")
   cupid.input.bind("jump",{"space"})
   screenW,screenH=love.graphics.getDimensions()
   groundHeight=screenH*0.15
   groundY=screenH-groundHeight
-  playerW=screenW*0.045
-  playerH=screenH*0.09
+  playerW=screenW*0.150
+  playerH=screenH*0.25
   playerX=screenW*0.12
   playerY=groundY-playerH
   gravity=screenH*2.5
   jumpSpeed=-screenH*1.1
 
-  cactusW=screenW*0.035
-  cactusH=screenH*0.10
+  cactusW=screenW*0.03
+  cactusH=screenH*0.11
   cactusX=screenW*0.75
   cactusY=groundY-cactusH
   cactusSpeed=screenW*0.35
@@ -75,10 +95,24 @@ function love.load()
 
   score=0
   isNight=false
-  restartW=screenW*0.35
-  restartH=screenH*0.12
-  restartX=(screenW-restartW)/2
-  restartY=screenH*0.55
+  -- Purple popup window
+popupW = screenW * 0.75
+popupH = screenH * 0.65
+
+popupX = (screenW - popupW) / 2
+popupY = (screenH - popupH) / 2
+
+-- Restart button
+restartW = popupW * 0.70
+restartH = screenH * 0.10
+restartX = (screenW - restartW) / 2
+restartY = popupY + popupH * 0.62
+
+-- Exit button
+exitW = popupW * 0.70
+exitH = screenH * 0.10
+exitX = (screenW - exitW) / 2
+exitY = popupY + popupH * 0.80
 
   for i=1, starCount do
     stars[i]={
@@ -100,7 +134,19 @@ for i=1,grassCount do
   y = groundY + math.random(1, 6)
   }
  end
+playerSprite = love.graphics.newImage("sprites/sprite.png")
+playerSprite:setFilter("nearest", "nearest")
 
+  runFrame1 = love.graphics.newQuad(
+    0, 0, 32, 32, 64, 32
+)
+
+runFrame2 = love.graphics.newQuad(
+    32, 0, 32, 32, 64, 32
+  )
+
+  cactusSprite = love.graphics.newImage("sprites/sprite-2.png")
+cactusSprite:setFilter("nearest", "nearest")
 end
 function love.draw()
 
@@ -168,7 +214,7 @@ end
   )
   love.graphics.setColor(0.20,0.55,0.20)
   love.graphics.rectangle("fill",0,groundY,screenW,8)
-  for x=-16,screenW,16 do
+  for x=-16,screenW+32,16 do
     local pixelX=x-groundOffset
     love.graphics.setColor(0.15,0.40,0.15)
     love.graphics.rectangle("fill",pixelX,groundY+8,8,4
@@ -188,24 +234,59 @@ end
   love.graphics.print("Current Speed:"..tostring(playerSpeedY),10,110)
   love.graphics.setColor(1,1,1)
 
-  love.graphics.rectangle(
-    "fill",
+  local currentFrame = runFrame1
+
+if runFrame == 2 then
+    currentFrame = runFrame2
+end
+
+love.graphics.setColor(1, 1, 1)
+
+love.graphics.draw(
+    playerSprite,
+    currentFrame,
     playerX,
     playerY,
-    playerW,
-    playerH
+    0,
+    playerW / 32,
+    playerH / 32
   )
+
+-- Temporary hitbox debug
+love.graphics.setColor(1, 0, 0)
+
+love.graphics.rectangle(
+    "line",
+    playerX + playerW * 0.25,
+    playerY + playerH * 0.20,
+    playerW * 0.50,
+    playerH * 0.65
+)
+
+love.graphics.setColor(1, 1, 1)
  love.graphics.setColor(0,0,0)
 
-  love.graphics.setColor(0.10,0.45,0.15)
-  love.graphics.rectangle(
-   "fill",
+  love.graphics.setColor(1,1,1)
+  love.graphics.draw(
+    cactusSprite,
+    cactusX,
+    cactusY,
+    0,
+    cactusW/32,
+    cactusH/32
+ )
+-- Cactus hitbox debug
+love.graphics.setColor(1, 0, 0)
+
+love.graphics.rectangle(
+    "line",
     cactusX,
     cactusY,
     cactusW,
     cactusH
- )
+)
 
+love.graphics.setColor(1, 1, 1)
   love.graphics.setColor(0,0,0)
 
   love.graphics.print(
@@ -270,10 +351,19 @@ if gameOver then
     love.graphics.setColor(1,1,1)
     love.graphics.printf("RESTART",restartX,restartY+restartH*0.35,restartW,"center")
 end
-    
+    love.graphics.setColor(1, 1, 1)
+love.graphics.print(
+    "FPS: " .. love.timer.getFPS(),
+    10,
+    170
+  )
 end
 function love.update(dt)
   cupid.update(dt)
+
+  if dt>0.033 then
+    dt=0.033
+  end
 if gameOver then
    return
 end
@@ -306,19 +396,26 @@ end
      cactusX=screenW+screenW*math.random(30,70)/100
   end
 
-  if playerX<cactusX+cactusW and
-    playerX+playerW>cactusX and
-    playerY<cactusY+cactusH and
-    playerY+playerH>cactusY then
+  -- Dinosaur ka hitbox
+local hitboxX = playerX + playerW * 0.25
+local hitboxY = playerY + playerH * 0.20
 
-    gameOver=true
+local hitboxW = playerW * 0.50
+local hitboxH = playerH * 0.65
 
-    if score>highScore then
-    highScore=math.floor(score)
+-- Collision check
+if hitboxX < cactusX + cactusW and
+   hitboxX + hitboxW > cactusX and
+   hitboxY < cactusY + cactusH and
+   hitboxY + hitboxH > cactusY then
+
+    gameOver = true
+
+    if score > highScore then
+        highScore = math.floor(score)
     end
   end
-  
-  if score%1000>= 500 then
+  if score % 1000 >= 500 then
     isNight = true
 else
     isNight = false
@@ -338,6 +435,19 @@ else
 
 if groundOffset >= 16 then
     groundOffset = groundOffset - 16
+  end
+  if not gameOver and playerY >= groundY - playerH then
+    runTimer = runTimer + dt
+
+  if runTimer >= 0.15 then
+    runFrame = runFrame + 1
+
+  if runFrame > 2 then
+     runFrame = 1
+ end
+
+     runTimer = 0
+   end
   end
 end
 function love.keypressed(key)
